@@ -1,42 +1,45 @@
-
-
+name: vitality-next
 services:
   db:
-    build:
-      context: ./docker/postgres
-      dockerfile: Dockerfile.db
-    image: vitality-hub-db:v1.0
-    container_name: vitality-db
+    build: ./docker/postgres
     environment:
+      POSTGRES_USER: vitality
       POSTGRES_DB: vitality
-      POSTGRES_USER: vitality_user
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vitality_dev_pw}
-    ports:
-      - "5432:5432"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_vitality}
     volumes:
-      - pgdata:/var/lib/postgresql/data
-      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+      - next_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U vitality_user -d vitality"]
-      interval: 5s
+      test: ["CMD-SHELL","pg_isready -U vitality -d vitality"]
+      interval: 4s
       timeout: 3s
-      retries: 10
-
-  api:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: vitality-hub-api:v1.0
-    container_name: vitality-api
+      retries: 20
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:${PORT:-8000}:8000"
+    environment:
+      PGHOST: db
+      PGUSER: vitality
+      PGDATABASE: vitality
+      PGPASSWORD: ${POSTGRES_PASSWORD:-local_vitality}
+      DATA_GO_KR_KEY: ${DATA_GO_KR_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-4-5}
     depends_on:
       db:
         condition: service_healthy
-    environment:
-      DATABASE_URL: postgresql://vitality_user:${POSTGRES_PASSWORD:-vitality_dev_pw}@db:5432/vitality
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-    ports:
-      - "8000:8000"
     volumes:
       - ./data:/app/data:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz',timeout=4)"]
+      interval: 20s
+      start_period: 60s
+      timeout: 6s
+      retries: 3
+    restart: unless-stopped
 volumes:
-  pgdata:
+  next_data:

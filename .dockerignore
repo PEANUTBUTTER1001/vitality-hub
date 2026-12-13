@@ -1,0 +1,10 @@
+*
+!web/
+!web/**
+web/node_modules
+web/dist
+web/test-results
+!service/
+!service/**
+service/__pycache__
+!requirements.txt

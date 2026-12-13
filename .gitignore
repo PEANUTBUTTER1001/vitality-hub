@@ -21,3 +21,8 @@ logs/
 stacks.md
 
 outputs
+web/node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/
+!.env.example
