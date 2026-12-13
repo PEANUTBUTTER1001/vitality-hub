@@ -61,6 +61,15 @@ npx playwright install chromium
 npm test
 ```
 
+### 검색 품질 평가
+
+실행 중인 앱에 고정 평가셋 62건을 보내 Hit@1·Hit@3·MRR, 조건 위반율, 누락, AI 폴백율, 지연 p50·p95를 산출하고 `eval/reports/<label>.json`·`.md`로 저장. 정답은 검색 코드와 별개로 데이터 필드 SQL로 산출하며, 데이터가 바뀌면 `python -m eval.build_cases`(db 컨테이너 필요)로 재생성.
+
+```sh
+python -m eval.run_eval                       # 일반 검색 → eval/reports/keyword
+python -m eval.run_eval --provider Gemini     # 키가 설정된 AI 제공사
+```
+
 Windows에서 기존 Edge를 활용할 경우 Playwright 브라우저 설치 대신 PowerShell에서 `$env:BROWSER_CHANNEL="msedge"` 설정. 브라우저 테스트는 로컬 CSV 또는 CI 테스트 데이터 기준. 원격 API로 자료가 갱신되면 사례별 정답 재검토 필요.
 
 [구현 명세 및 인수 기준](docs/implementation.md) · [데이터 수집](service/catalog.py) · [검색](service/search.py) · [화면](web/src/main.tsx)
